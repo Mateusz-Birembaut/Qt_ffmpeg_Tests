@@ -1,0 +1,22 @@
+# Compilations
+build/
+bin/
+*.o
+*.obj
+*.exe
+
+# Qt / QMake / CMake
+*.user
+Makefile
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+.qmake.stash
+
+# IDE
+.vscode/
+.idea/
+
+
+*.mp4
+*.pgm
