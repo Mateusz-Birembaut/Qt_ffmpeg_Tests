@@ -37,9 +37,8 @@ int main(int argc, char *argv[]) {
     mainLayout->addWidget(mediaPlayer);
     mainWindow.show();
 
-
-    mediaPlayer->readVideo(videoPath);
-
+    mediaPlayer->load(videoPath);
+    mediaPlayer->play();
 
 
     return app.exec();

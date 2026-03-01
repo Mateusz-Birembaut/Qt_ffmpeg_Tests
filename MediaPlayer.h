@@ -49,12 +49,26 @@ public:
 
 	MediaPlayer(QWidget* parent);
 
-	void readMediaInfo(const QString& videoPath);
-	void readVideo(const QString& videoPath);
-	//~MediaPlayer();
+
+	void load(const QString &videoPath);
+	void play();
+
+
 
 private:
 
+	int setFormatContext(const QString &path);
+	std::optional<int> getVideoStreamId();
+
 	QLabel* m_label = nullptr;
+
+	std::unique_ptr<AVFormatContext, AVFormatContextDeleterFunctor> m_formatContext = nullptr;
+
+	//Vidéo 
+	QString m_path{};
+	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_videoCodecContext = nullptr;
+	std::unique_ptr<AVPacket, AVPacketDeleterFunctor> m_mediaPacket = nullptr;
+	std::unique_ptr<AVFrame, AVFrameDeleterFunctor> m_videoFrame = nullptr;
+	int m_videoStreamIndex = -1;
 	
 };
