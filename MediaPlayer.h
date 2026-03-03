@@ -67,8 +67,6 @@ private:
 	//Vidéo 
 	QString m_path{};
 	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_videoCodecContext = nullptr;
-	std::unique_ptr<AVPacket, AVPacketDeleterFunctor> m_mediaPacket = nullptr;
-	std::unique_ptr<AVFrame, AVFrameDeleterFunctor> m_videoFrame = nullptr;
 	int m_videoStreamIndex = -1;
 	
 };
