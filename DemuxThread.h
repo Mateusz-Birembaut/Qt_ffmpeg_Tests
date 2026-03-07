@@ -1,5 +1,9 @@
 #pragma once
 
+#include "ThreadSafeQueue.h"
+
+#include "FfmpegWrappers.h"
+
 #include <QThread>
 #include <QImage>
 
@@ -19,28 +23,21 @@ struct StreamsID
 };
 
 
-struct DecodeContext {
+struct DemuxContext {
     AVFormatContext* formatContext = nullptr;
 	StreamsID streamsID{};
-
-    AVCodecContext* audioCodecContext = nullptr;
-    //AudioThread* audioThread = nullptr;
-	int audioTargetSampleRate = 44100;
-	int audioTargetChannelCount = 2;
-	AVSampleFormat audioTargetSampleFrmt = AV_SAMPLE_FMT_S16;
-
-	AVCodecContext* videoCodecContext = nullptr;
-	AVPixelFormat videoTargetFrmt = AV_PIX_FMT_RGB24;
+	ThreadSafeQueue<UniqueAVPacket>* videoPacketQueue;
+	ThreadSafeQueue<UniqueAVPacket>* audioPacketQueue;
 };
 
 
-class DecodeThread : public QThread
+class DemuxThread : public QThread
 {
 Q_OBJECT
 
 
 public:
-	explicit DecodeThread(QObject* parent, DecodeContext ctx);
+	explicit DemuxThread(QObject* parent, DemuxContext ctx);
 	SwrContext* initSwrContext();
 
 signals:
@@ -52,6 +49,6 @@ protected:
 
 
 private:
-	DecodeContext m_ctx;
+	DemuxContext m_ctx;
 };
 

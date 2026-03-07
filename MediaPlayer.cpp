@@ -28,6 +28,16 @@ MediaPlayer::MediaPlayer(QWidget *parent) : QWidget(parent)
 	layout->addWidget(m_label);
 }
 
+MediaPlayer::~MediaPlayer()
+{
+	m_videoPacketQueue.stop();
+    m_audioPacketQueue.stop();
+
+	stopThread(m_demuxThread);
+	stopThread(m_videoDecodeThread);
+	stopThread(m_audioDecodeThread);
+}
+
 bool MediaPlayer::setFormatContext(const QString &path)
 {
 
@@ -66,14 +76,20 @@ StreamsID MediaPlayer::setStreamsID()
 
 		if (p_localCodecParameters->codec_type == AVMEDIA_TYPE_VIDEO)
 		{
-			std::cout << "Codec Vidéo: " << p_localCodec->long_name << '\n';
 			streamsID.videoStreamId = IStream;
+
+			std::cout << "Codec Vidéo: " << p_localCodec->long_name << '\n';
+
+			double avg_fps = av_q2d(m_formatContext->streams[IStream]->avg_frame_rate);
+			qDebug() << "Fps moyen de la vidéo : " << avg_fps; 
+
 		}
 
 		if (p_localCodecParameters->codec_type == AVMEDIA_TYPE_AUDIO)
 		{
-			std::cout << "Codec Audio: " << p_localCodec->long_name << '\n';
 			streamsID.audioStreamId = IStream;
+
+			std::cout << "Codec Audio: " << p_localCodec->long_name << '\n';
 		}
 	}
 
@@ -142,31 +158,52 @@ void MediaPlayer::load(const QString &path)
 			std::cout << "Erreur dans l'initialisation du codec context" << '\n';
 			return;
 		}
+
 	}
 }
 
 void MediaPlayer::play()
 {
-	if(m_decodeThread){
-		m_decodeThread->requestInterruption();
-		m_decodeThread->wait();
-		m_decodeThread->deleteLater();
-		m_decodeThread = nullptr;
-	}
 
-	DecodeContext ctx{};
+	stopThread(m_demuxThread);
+	stopThread(m_videoDecodeThread);
+	stopThread(m_audioDecodeThread);
+
+	double timebase = av_q2d(m_formatContext->streams[m_streamsID.videoStreamId]->time_base);
+	VideoDecodeContext videoCtx{};
+	videoCtx.timebase = timebase;
+	videoCtx.videoCodecContext = m_videoCodecContext.get();
+	videoCtx.videoPacketQueue = &m_videoPacketQueue;
+
+	m_videoDecodeThread = new VideoDecodeThread(this, videoCtx);
+	connect(m_videoDecodeThread, &VideoDecodeThread::imgRdy, this, &MediaPlayer::displayImg);
+	m_videoDecodeThread->start();
+
+	//AudioDecodeContext audioCtx{};
+
+
+	DemuxContext ctx{};
 	ctx.formatContext = m_formatContext.get();
 	ctx.streamsID = m_streamsID;
-	ctx.videoCodecContext = m_videoCodecContext.get();
-	ctx.audioCodecContext = m_audioCodecContext.get();
+	ctx.videoPacketQueue = &m_videoPacketQueue;
+	ctx.audioPacketQueue = &m_audioPacketQueue;
 
-	m_decodeThread = new DecodeThread(this, ctx);
-	connect(m_decodeThread, &DecodeThread::imgRdy, this, &MediaPlayer::displayImg);
-	m_decodeThread->start();
+	m_demuxThread = new DemuxThread(this, ctx);
+	m_demuxThread->start();
 }
 
 void MediaPlayer::displayImg(const QImage& image){
 
 	m_label->setPixmap(QPixmap::fromImage(image));
 
+}
+
+void MediaPlayer::stopThread(QThread* thread){
+	if (thread) {
+		thread->requestInterruption();
+		thread->quit();
+		thread->wait();
+		thread->deleteLater();
+		thread = nullptr;
+	}
 }

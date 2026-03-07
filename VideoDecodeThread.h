@@ -1,0 +1,45 @@
+#pragma once
+
+#include <QThread>
+#include <QImage>
+
+#include "FfmpegWrappers.h"
+#include "ThreadSafeQueue.h"
+
+extern "C"
+{
+	#include <libavformat/avformat.h>
+	#include <libavcodec/avcodec.h>
+	#include <libswscale/swscale.h>
+	#include <libavutil/imgutils.h>
+	#include <libswresample/swresample.h>
+}
+
+struct VideoDecodeContext{
+	AVCodecContext* videoCodecContext = nullptr;
+	ThreadSafeQueue<UniqueAVPacket>* videoPacketQueue = nullptr;
+	double timebase{};
+	AVPixelFormat videoTargetFrmt = AV_PIX_FMT_RGB24;
+};
+
+class VideoDecodeThread : public QThread
+{
+Q_OBJECT
+
+
+public:
+	explicit VideoDecodeThread(QObject *parent, VideoDecodeContext ctx);
+
+signals:
+    void imgRdy(const QImage& );
+	void errorOccurred(const QString &message);
+
+protected:
+
+	void run() override;
+
+private:
+	VideoDecodeContext m_ctx;
+
+};
+

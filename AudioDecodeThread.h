@@ -1,0 +1,48 @@
+#pragma once
+
+#include "FfmpegWrappers.h"
+#include "ThreadSafeQueue.h"
+
+#include <QThread>
+#include <QImage>
+
+extern "C"
+{
+	#include <libavformat/avformat.h>
+	#include <libavcodec/avcodec.h>
+	#include <libswscale/swscale.h>
+	#include <libavutil/imgutils.h>
+	#include <libswresample/swresample.h>
+}
+
+struct AudioDecodeContext {
+	AVCodecContext* audioCodecContext = nullptr;
+	ThreadSafeQueue<UniqueAVPacket>* audioPacketQueue = nullptr;
+	int audioTargetSampleRate = 44100;
+	int audioTargetChannelCount = 2;
+	AVSampleFormat audioTargetSampleFrmt = AV_SAMPLE_FMT_S16;
+};
+
+class AudioDecodeThread : public QThread
+{
+Q_OBJECT
+
+
+public:
+	explicit AudioDecodeThread(QObject* parent);
+
+signals:
+    void soundRdy();
+	void errorOccurred(const QString &message);
+
+protected:
+
+	void run() override;
+
+private:
+
+	SwrContext *initSwrContext();
+
+	AudioDecodeContext m_ctx;
+};
+

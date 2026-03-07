@@ -6,18 +6,24 @@ extern "C" {
 #include <libavcodec/avcodec.h>
 }
 
+#include <memory> 
+
 
 // https://www.cppstories.com/2016/04/custom-deleters-for-c-smart-pointers/
 
 struct AVFormatContextDeleterFunctor{
 	void operator()(AVFormatContext* format_context) const{
-		avformat_free_context(format_context);
+		if (format_context) {
+            avformat_close_input(&format_context);
+        }
 	}
 };
 
 struct AVCodecContextDeleterFunctor{
 	void operator()(AVCodecContext* codec_context) const{
-		avcodec_free_context(&codec_context);
+		if (codec_context) {
+            avcodec_free_context(&codec_context);
+        }
 	}
 };
 
@@ -32,3 +38,6 @@ struct AVPacketDeleterFunctor{
 		av_packet_free(&packet);
 	}
 };
+
+
+using UniqueAVPacket = std::unique_ptr<AVPacket, AVPacketDeleterFunctor>;

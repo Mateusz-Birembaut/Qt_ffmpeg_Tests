@@ -1,9 +1,11 @@
 
 #pragma once
 
-#include "AudioThread.h"
-#include "DecodeThread.h"
+#include "DemuxThread.h"
 #include "FfmpegWrappers.h"
+#include "AudioDecodeThread.h"
+#include "VideoDecodeThread.h"
+#include "ThreadSafeQueue.h"
 
 #include <QWidget>
 #include <QLabel>
@@ -24,9 +26,11 @@ class MediaPlayer : public QWidget
 {
 Q_OBJECT
 
+
 public:
 
 	MediaPlayer(QWidget* parent);
+	~MediaPlayer();
 
 	void load(const QString &videoPath);
 	void play();
@@ -40,17 +44,29 @@ private:
 
 	void displayImg(const QImage& image);
 
-	QString m_mediaPath{};
+	void stopThread(QThread **thread);
 
+	void stopThread(QThread* thread);
+
+
+	QLabel* m_label = nullptr;
+
+	QString m_mediaPath{};
+	
 	std::unique_ptr<AVFormatContext, AVFormatContextDeleterFunctor> m_formatContext = nullptr;
 	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_videoCodecContext = nullptr;
 	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_audioCodecContext = nullptr;
 
 	StreamsID m_streamsID{};
 
-	DecodeThread* m_decodeThread = nullptr;
-	AudioThread* m_audioThread = nullptr;
+	ThreadSafeQueue<UniqueAVPacket> m_audioPacketQueue;
+	ThreadSafeQueue<UniqueAVPacket> m_videoPacketQueue;
 
-	QLabel* m_label = nullptr;
+	DemuxThread* m_demuxThread = nullptr;
+	AudioDecodeThread* m_audioDecodeThread = nullptr;
+	VideoDecodeThread* m_videoDecodeThread = nullptr;
+
+
+
 	
 };
