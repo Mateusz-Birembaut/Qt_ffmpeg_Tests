@@ -21,7 +21,7 @@ extern "C" {
 
 
 //const QString videoPath = "videoplayback.mp4";
-const QString videoPath = "../video_test.mp4";
+const QString videoPath = "video.mp4";
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);

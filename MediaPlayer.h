@@ -1,8 +1,11 @@
 
 #pragma once
 
+#include "test.h"
+
 #include <QWidget>
 #include <QLabel>
+#include <QAudioSink>
 
 extern "C" {
 #include <libavformat/avformat.h>
@@ -38,6 +41,12 @@ struct AVPacketDeleterFunctor{
 	}
 };
 
+struct StreamsID
+{
+	int videoStreamId = -1;
+	int audioStreamId = -1;
+};
+
 
 
 /// @brief Uses ffmpeg to play videos
@@ -57,16 +66,25 @@ public:
 
 private:
 
-	int setFormatContext(const QString &path);
-	std::optional<int> getVideoStreamId();
+	bool setFormatContext(const QString &path);
+	StreamsID getStreamsID();
 
 	QLabel* m_label = nullptr;
 
 	std::unique_ptr<AVFormatContext, AVFormatContextDeleterFunctor> m_formatContext = nullptr;
 
+	StreamsID m_streamsID{};
+
 	//Vidéo 
 	QString m_path{};
 	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_videoCodecContext = nullptr;
-	int m_videoStreamIndex = -1;
+	
+	//Audio
+	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_audioCodecContext = nullptr;
+	AudioThread* m_audioThread = nullptr;
+
+	int m_audioSampleRate { 44100 };
+	int m_audioChannelsCount { 2 };
+
 	
 };
