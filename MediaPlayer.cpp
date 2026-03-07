@@ -22,11 +22,7 @@ extern "C"
 
 MediaPlayer::MediaPlayer(QWidget *parent) : QWidget(parent)
 {
-
 	QVBoxLayout *layout = new QVBoxLayout(this);
-	m_label = new QLabel(this);
-	m_label->setScaledContents(true);
-	layout->addWidget(m_label);
 }
 
 bool MediaPlayer::setFormatContext(const QString &path)
@@ -99,7 +95,7 @@ void MediaPlayer::load(const QString &path)
 		return;
 	}
 
-	m_path = path;
+	m_mediaPath = path;
 
 	// données du codec vidéo
 	AVCodecParameters *p_localVideoCodecParameters = m_formatContext->streams[m_streamsID.videoStreamId]->codecpar;
@@ -148,6 +144,9 @@ void MediaPlayer::load(const QString &path)
 
 void MediaPlayer::play()
 {
+
+
+
 	auto mediaPacket = std::unique_ptr<AVPacket, AVPacketDeleterFunctor>(av_packet_alloc());
 
 	auto videoFrame = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // frame ffmpeg a convertir
@@ -187,7 +186,7 @@ void MediaPlayer::play()
 	double time_prev_img{};
 
 	// creation de l'audio sink au format voulu 
-	QIODevice* audioDevice;
+/* 	QIODevice* audioDevice;
 	if(!m_audioSink){
 		QAudioFormat qtAudioFormat;
 		qtAudioFormat.setSampleRate(m_audioSampleRate); 
@@ -197,7 +196,7 @@ void MediaPlayer::play()
 		m_audioSink->setBufferSize(327680);
 	}
 	audioDevice = m_audioSink->start();
-
+ */
 	// context pour convertir l'audio
 	SwrContext* swrContext = nullptr;
 
@@ -230,7 +229,7 @@ void MediaPlayer::play()
 	while (av_read_frame(m_formatContext.get(), mediaPacket.get()) >= 0)
 	{ // paquet init mais contient aucune données
 
-		if (mediaPacket->stream_index == m_streamsID.audioStreamId)
+/* 		if (mediaPacket->stream_index == m_streamsID.audioStreamId)
 		{
 			if (avcodec_send_packet(m_audioCodecContext.get(), mediaPacket.get()) != 0)
 			{ // image compressée
@@ -256,7 +255,7 @@ void MediaPlayer::play()
 				}
 			}
 		}
-
+ */
 		if (mediaPacket->stream_index == m_streamsID.videoStreamId)
 		{
 
@@ -327,7 +326,7 @@ void MediaPlayer::play()
 					videoFrameRGB->linesize[0],
 					QImage::Format_RGB888);
 
-				m_label->setPixmap(QPixmap::fromImage(image));
+				//m_label->setPixmap(QPixmap::fromImage(image));
 
 				QApplication::processEvents();
 				QThread::msleep(delay_ms);

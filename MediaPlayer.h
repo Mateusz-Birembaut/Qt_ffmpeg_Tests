@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "test.h"
+#include "AudioThread.h"
 
 #include <QWidget>
 #include <QLabel>
@@ -58,7 +58,6 @@ public:
 
 	MediaPlayer(QWidget* parent);
 
-
 	void load(const QString &videoPath);
 	void play();
 
@@ -69,14 +68,13 @@ private:
 	bool setFormatContext(const QString &path);
 	StreamsID getStreamsID();
 
-	QLabel* m_label = nullptr;
-
 	std::unique_ptr<AVFormatContext, AVFormatContextDeleterFunctor> m_formatContext = nullptr;
 
-	StreamsID m_streamsID{};
 
-	//Vidéo 
-	QString m_path{};
+	QString m_mediaPath{};
+
+	StreamsID m_streamsID{};
+	//Video
 	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_videoCodecContext = nullptr;
 	
 	//Audio
