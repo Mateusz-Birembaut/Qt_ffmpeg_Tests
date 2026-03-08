@@ -5,6 +5,7 @@
 
 #include <QThread>
 #include <QImage>
+#include <QAudioSink>
 
 extern "C"
 {
@@ -42,6 +43,7 @@ protected:
 private:
 
 	SwrContext *initSwrContext();
+	QAudioSink *initAudioSink();
 
 	AudioDecodeContext m_ctx;
 };

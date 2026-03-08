@@ -180,7 +180,12 @@ void MediaPlayer::play()
 	connect(m_videoDecodeThread, &VideoDecodeThread::imgRdy, this, &MediaPlayer::displayImg);
 	m_videoDecodeThread->start();
 
-	//AudioDecodeContext audioCtx{};
+	AudioDecodeContext audioCtx{};
+	audioCtx.audioCodecContext = m_audioCodecContext.get();
+	audioCtx.audioPacketQueue = &m_audioPacketQueue;
+
+	m_audioDecodeThread = new AudioDecodeThread(this, audioCtx);
+	m_audioDecodeThread->start();
 
 
 	DemuxContext ctx{};

@@ -2,6 +2,9 @@
 
 #include "FfmpegWrappers.h"
 
+#include <QDebug>
+#include <QAudioSink>
+
 AudioDecodeThread::AudioDecodeThread(QObject* parent, AudioDecodeContext ctx) : QThread(parent), m_ctx{ctx}
 {
 }
@@ -32,12 +35,40 @@ SwrContext* AudioDecodeThread::initSwrContext(){
 	return swrContext;
 }
 
+QAudioSink* AudioDecodeThread::initAudioSink(){
+
+	QAudioFormat qtAudioFormat;
+	qtAudioFormat.setSampleRate(m_ctx.audioTargetSampleRate); 
+	qtAudioFormat.setChannelCount(m_ctx.audioTargetChannelCount);
+
+	switch (m_ctx.audioTargetSampleFrmt) {
+
+	case AV_SAMPLE_FMT_S16:
+		qtAudioFormat.setSampleFormat(QAudioFormat::Int16);
+		break;
+	
+	default:
+		errorOccurred("Format audio non supporté");
+		return nullptr;
+	}
+
+	return new QAudioSink(qtAudioFormat, this);
+}
+
 void AudioDecodeThread::run() {
+
+	QAudioSink* audioSink = initAudioSink();
+	if( !audioSink ){
+		emit errorOccurred("Echec d'initialisation de l'audio sink");
+		return;
+	}
+
 	auto audioFrame = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // audio frame ffmpeg
 	auto audioFrame16B = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // audio converti en 44100hz stereo 16 bit entrelacé
 
 	if( !audioFrame || !audioFrame16B ){
-		throw std::runtime_error("Echec d'allocation de la mémoire FFmpeg.");
+		emit errorOccurred("Echec d'allocation de la mémoire FFmpeg.");
+		return;
 	}
 
 	audioFrame16B->format = m_ctx.audioTargetSampleFrmt;
@@ -45,23 +76,42 @@ void AudioDecodeThread::run() {
 	av_channel_layout_default(&audioFrame16B->ch_layout, m_ctx.audioTargetChannelCount);
 
 	SwrContext* swrContext = initSwrContext();
-	if(swrContext){
+	if( ! swrContext ){
 		emit errorOccurred("Echec lors de l'initialisation de SwrContext");
+		return;
 	}
 
+	auto audioDevice = audioSink->start();
+	UniqueAVPacket audioPacket;
 
-	/* 			if (avcodec_send_packet(m_ctx.audioCodecContext, mediaPacket.get()) != 0) { // paquet audio brut 
-				qDebug() << "Erreur lors de la récupération des données brutes du paquet audio" << '\n';
+	while(!isInterruptionRequested()){
+
+		if( ! m_ctx.audioPacketQueue->waitPop(audioPacket) ){
+			break; // stop demandé on quitte la boucle
+		}
+		
+		if (avcodec_send_packet(m_ctx.audioCodecContext, audioPacket.get()) != 0) { 
+
+			qDebug() << "Erreur lors de la récupération des données brutes du paquet video" << '\n';
+			continue;
+		}
+
+		while (avcodec_receive_frame(m_ctx.audioCodecContext, audioFrame.get()) == 0) { // parcours toutes les images du paquet
+
+			if (isInterruptionRequested()) break;
+
+			if( swr_convert_frame(swrContext, audioFrame16B.get(), audioFrame.get()) != 0){
+				qDebug() << "Erreur lors de la conversion de la frame audio" << '\n';
 				continue;
-			}else {
+			}
 
-				if( swr_convert_frame(swrContext, audioFrame16B.get(), audioFrame.get()) != 0){
-					qDebug() << "Erreur lors de la conversion de la frame audio" << '\n';
-					continue;
-				}
+			int bufferSize = av_samples_get_buffer_size(nullptr, audioFrame16B->ch_layout.nb_channels, audioFrame16B->nb_samples, m_ctx.audioTargetSampleFrmt, 1);
+			audioDevice->write(reinterpret_cast<const char*>(audioFrame16B->data[0]), bufferSize);
 
-				// envoyer a l'audio thread les donénes brute
-			} */
+		}
 
+	}
+
+	swr_free(&swrContext);
 
 }
