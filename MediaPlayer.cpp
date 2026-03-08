@@ -30,10 +30,11 @@ MediaPlayer::MediaPlayer(QWidget *parent) : QWidget(parent)
 
 MediaPlayer::~MediaPlayer()
 {
-	m_videoPacketQueue.stop();
+	stopThread(m_demuxThread);
+
+    m_videoPacketQueue.stop();
     m_audioPacketQueue.stop();
 
-	stopThread(m_demuxThread);
 	stopThread(m_videoDecodeThread);
 	stopThread(m_audioDecodeThread);
 }
@@ -198,12 +199,3 @@ void MediaPlayer::displayImg(const QImage& image){
 
 }
 
-void MediaPlayer::stopThread(QThread* thread){
-	if (thread) {
-		thread->requestInterruption();
-		thread->quit();
-		thread->wait();
-		thread->deleteLater();
-		thread = nullptr;
-	}
-}

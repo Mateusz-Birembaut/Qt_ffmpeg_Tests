@@ -2,7 +2,7 @@
 
 #include "FfmpegWrappers.h"
 
-AudioDecodeThread::AudioDecodeThread(QObject* parent) : QThread(parent)
+AudioDecodeThread::AudioDecodeThread(QObject* parent, AudioDecodeContext ctx) : QThread(parent), m_ctx{ctx}
 {
 }
 

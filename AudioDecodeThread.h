@@ -29,7 +29,7 @@ Q_OBJECT
 
 
 public:
-	explicit AudioDecodeThread(QObject* parent);
+	explicit AudioDecodeThread(QObject* parent, AudioDecodeContext ctx);
 
 signals:
     void soundRdy();

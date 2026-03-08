@@ -44,6 +44,9 @@ void VideoDecodeThread::run() {
 		}else {
 
 			while (avcodec_receive_frame(m_ctx.videoCodecContext, videoFrame.get()) == 0) { // parcours toutes les images du paquet
+
+				if (isInterruptionRequested()) break;
+
 				// si on a une vidéo qui mélange les fps, utiliser avg frame rate sera pas bon
 				// la on attend le temps entre les deux frames
 				double time_current_img = videoFrame->pts * m_ctx.timebase;

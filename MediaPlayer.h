@@ -39,33 +39,37 @@ public:
 
 private:
 
+	template<typename T>
+	void stopThread(T*& thread){
+		if (thread) {
+			thread->requestInterruption();
+			thread->quit();
+			thread->wait();
+			thread = nullptr;
+		}
+	}
+
 	bool setFormatContext(const QString &path);
 	StreamsID setStreamsID();
 
 	void displayImg(const QImage& image);
 
-	void stopThread(QThread **thread);
 
-	void stopThread(QThread* thread);
-
+	QString m_mediaPath{};
+	StreamsID m_streamsID{};
 
 	QLabel* m_label = nullptr;
 
-	QString m_mediaPath{};
-	
-	std::unique_ptr<AVFormatContext, AVFormatContextDeleterFunctor> m_formatContext = nullptr;
-	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_videoCodecContext = nullptr;
-	std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_audioCodecContext = nullptr;
+    std::unique_ptr<AVFormatContext, AVFormatContextDeleterFunctor> m_formatContext = nullptr;
+    std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_videoCodecContext = nullptr;
+    std::unique_ptr<AVCodecContext, AVCodecContextDeleterFunctor> m_audioCodecContext = nullptr;
 
-	StreamsID m_streamsID{};
+    ThreadSafeQueue<UniqueAVPacket> m_audioPacketQueue;
+    ThreadSafeQueue<UniqueAVPacket> m_videoPacketQueue;
 
-	ThreadSafeQueue<UniqueAVPacket> m_audioPacketQueue;
-	ThreadSafeQueue<UniqueAVPacket> m_videoPacketQueue;
-
-	DemuxThread* m_demuxThread = nullptr;
-	AudioDecodeThread* m_audioDecodeThread = nullptr;
-	VideoDecodeThread* m_videoDecodeThread = nullptr;
-
+    DemuxThread* m_demuxThread = nullptr;
+    VideoDecodeThread* m_videoDecodeThread = nullptr;
+    AudioDecodeThread* m_audioDecodeThread = nullptr;
 
 
 	
