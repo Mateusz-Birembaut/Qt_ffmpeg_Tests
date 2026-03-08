@@ -53,12 +53,12 @@ QAudioSink* AudioDecodeThread::initAudioSink(){
 		return nullptr;
 	}
 
-	return new QAudioSink(qtAudioFormat, this);
+	return new QAudioSink(qtAudioFormat);
 }
 
 void AudioDecodeThread::run() {
 
-	QAudioSink* audioSink = initAudioSink();
+	auto audioSink = std::unique_ptr<QAudioSink>(initAudioSink());
 	if( !audioSink ){
 		emit errorOccurred("Echec d'initialisation de l'audio sink");
 		return;

@@ -4,17 +4,11 @@
 
 class CustomQAudioDevice : public QIODevice
 {
-private:
-	/* data */
+Q_OBJECT
+
 public:
-	CustomQAudioDevice(/* args */);
-	~CustomQAudioDevice();
+	explicit CustomQAudioDevice(QObject* parent);
+
+private:
+
 };
-
-CustomQAudioDevice::CustomQAudioDevice(/* args */)
-{
-}
-
-CustomQAudioDevice::~CustomQAudioDevice()
-{
-}
