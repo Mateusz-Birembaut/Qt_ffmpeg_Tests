@@ -27,7 +27,10 @@ pkg_check_modules(FFMPEG REQUIRED libavcodec libavformat libavutil libswscale li
 add_executable(MonLecteur
     main.cpp
     MediaPlayer.cpp
-    test.cpp
+    DemuxThread.cpp
+    VideoDecodeThread.cpp
+    AudioDecodeThread.cpp
+    CustomQAudioDevice.cpp
 )
 
 # Ajouter les chemins d'en-tête (headers) pour VLC et FFmpeg
