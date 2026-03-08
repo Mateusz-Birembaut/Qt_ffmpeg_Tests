@@ -40,6 +40,5 @@ protected:
 
 private:
 	VideoDecodeContext m_ctx;
-
 };
 
