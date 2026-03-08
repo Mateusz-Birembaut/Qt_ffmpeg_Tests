@@ -22,11 +22,15 @@ void DemuxThread::run()
 
 		if (mediaPacket->stream_index == m_ctx.streamsID.audioStreamId) {
 
-			m_ctx.audioPacketQueue->push(std::move(mediaPacket));
+			if ( ! m_ctx.audioPacketQueue->waitPush(std::move(mediaPacket)) ) {
+				break; // stop demandé on quitte la boucle
+			}
 
 		} else if (mediaPacket->stream_index == m_ctx.streamsID.videoStreamId) {
 
-			m_ctx.videoPacketQueue->push(std::move(mediaPacket));
+			if ( ! m_ctx.videoPacketQueue->waitPush(std::move(mediaPacket)) ) {
+				break; // stop demandé on quitte la boucle
+			}
 			
 		}
 	}

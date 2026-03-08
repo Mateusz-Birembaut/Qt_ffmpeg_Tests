@@ -30,7 +30,7 @@ add_executable(MonLecteur
     DemuxThread.cpp
     VideoDecodeThread.cpp
     AudioDecodeThread.cpp
-
+    CustomQAudioDevice.cpp
 )
 
 # Ajouter les chemins d'en-tête (headers) pour VLC et FFmpeg

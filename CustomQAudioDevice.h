@@ -1,9 +1,8 @@
 #pragma once
 
+#include <QIODevice>
 
-
-
-class CustomQAudioDevice : Q
+class CustomQAudioDevice : public QIODevice
 {
 private:
 	/* data */
