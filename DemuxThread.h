@@ -38,10 +38,8 @@ Q_OBJECT
 
 public:
 	explicit DemuxThread(QObject* parent, DemuxContext ctx);
-	SwrContext* initSwrContext();
 
 signals:
-    void imgRdy(QImage);
 	void errorOccurred(const QString &message);
 
 protected:

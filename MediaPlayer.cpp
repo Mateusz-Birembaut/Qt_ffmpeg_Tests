@@ -170,22 +170,26 @@ void MediaPlayer::play()
 	stopThread(m_videoDecodeThread);
 	stopThread(m_audioDecodeThread);
 
-	double timebase = av_q2d(m_formatContext->streams[m_streamsID.videoStreamId]->time_base);
-	VideoDecodeContext videoCtx{};
-	videoCtx.timebase = timebase;
-	videoCtx.videoCodecContext = m_videoCodecContext.get();
-	videoCtx.videoPacketQueue = &m_videoPacketQueue;
+	if( m_streamsID.videoStreamId >= 0){
+		double timebase = av_q2d(m_formatContext->streams[m_streamsID.videoStreamId]->time_base);
+		VideoDecodeContext videoCtx{};
+		videoCtx.timebase = timebase;
+		videoCtx.videoCodecContext = m_videoCodecContext.get();
+		videoCtx.videoPacketQueue = &m_videoPacketQueue;
 
-	m_videoDecodeThread = new VideoDecodeThread(this, videoCtx);
-	connect(m_videoDecodeThread, &VideoDecodeThread::imgRdy, this, &MediaPlayer::displayImg);
-	m_videoDecodeThread->start();
+		m_videoDecodeThread = new VideoDecodeThread(this, videoCtx);
+		connect(m_videoDecodeThread, &VideoDecodeThread::imgRdy, this, &MediaPlayer::displayImg);
+		m_videoDecodeThread->start();
+	}
 
-	AudioDecodeContext audioCtx{};
-	audioCtx.audioCodecContext = m_audioCodecContext.get();
-	audioCtx.audioPacketQueue = &m_audioPacketQueue;
+	if(m_streamsID.audioStreamId >= 0){
+		AudioDecodeContext audioCtx{};
+		audioCtx.audioCodecContext = m_audioCodecContext.get();
+		audioCtx.audioPacketQueue = &m_audioPacketQueue;
 
-	m_audioDecodeThread = new AudioDecodeThread(this, audioCtx);
-	m_audioDecodeThread->start();
+		m_audioDecodeThread = new AudioDecodeThread(this, audioCtx);
+		m_audioDecodeThread->start();
+	}
 
 
 	DemuxContext ctx{};
@@ -196,6 +200,7 @@ void MediaPlayer::play()
 
 	m_demuxThread = new DemuxThread(this, ctx);
 	m_demuxThread->start();
+
 }
 
 void MediaPlayer::displayImg(const QImage& image){
