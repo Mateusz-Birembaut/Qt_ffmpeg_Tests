@@ -208,6 +208,8 @@ void MediaPlayer::play()
 		AudioDecodeContext audioCtx{};
 		audioCtx.audioCodecContext = m_audioCodecContext.get();
 		audioCtx.audioPacketQueue = &m_audioPacketQueue;
+
+		m_audioSink = initAudioSink(audioCtx);
 		audioCtx.audioSink = m_audioSink;
 
 		m_audioDecodeThread = new AudioDecodeThread(this, audioCtx);
