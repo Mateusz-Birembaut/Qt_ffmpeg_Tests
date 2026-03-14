@@ -17,7 +17,7 @@ void VideoDecodeThread::stop(){
 
 void VideoDecodeThread::run() {
 
-	double time_prev_img{};
+	double frameDuration = 1.0/m_ctx.avgFps;
 
 	auto videoFrame = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // frame ffmpeg a convertir
 	auto videoFrameRGB = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // va contenir la frame ffmpeg converti en RGB888 (RGB24)
@@ -52,14 +52,12 @@ void VideoDecodeThread::run() {
 
 			if (isInterruptionRequested()) break;
 
-			// si on a une vidéo qui mélange les fps, utiliser avg frame rate sera pas bon
-			// la on attend le temps entre les deux frames
-			double time_current_img = videoFrame->pts * m_ctx.timebase;
-			double delay_s = time_current_img - time_prev_img;
-			int delay_ms = delay_s < 0 ? 0.0 : int(1000.0 * delay_s);
-			time_prev_img = time_current_img;
+			double ptsImgTime = videoFrame->pts * m_ctx.timebase;
+			double clockTime = m_ctx.clock->getTime();
 
-			qDebug() << "PTS time : " << time_current_img << '\n';
+			if( clockTime - ptsImgTime > frameDuration) continue; // on est trop en retard (1 frame), on converti puis affiche pas la frame 
+
+			qDebug() << "Video frame PTS time : " << ptsImgTime << '\n';
 
 			if (videoFrame->width != videoFrameRGB->width || videoFrame->height != videoFrameRGB->height) {
 				qDebug() << "Changement de résolution, réallocation de mémoire";
@@ -114,12 +112,17 @@ void VideoDecodeThread::run() {
 				videoFrameRGB->linesize[0],
 				QImage::Format_RGB888);
 
-			emit imgRdy(image.copy());
 
-			if(delay_ms > 0){
+			clockTime = m_ctx.clock->getTime();
+			double delay_s = ptsImgTime - clockTime;
+
+			if(delay_s > 0.0){ // attend seulement si la vidéo est en avance sur le son
+				int delay_ms = std::round(delay_s*1000);
 				std::unique_lock<std::mutex>lock (m_mutex);
 				m_sleepCondition.wait_for(lock, std::chrono::milliseconds(delay_ms), [this] { return isInterruptionRequested(); });
 			}
+
+			emit imgRdy(image.copy());
 		};
 	}
 	

@@ -31,6 +31,7 @@ add_executable(MonLecteur
     VideoDecodeThread.cpp
     AudioDecodeThread.cpp
     CustomQAudioDevice.cpp
+    MasterClock.cpp
 )
 
 # Ajouter les chemins d'en-tête (headers) pour VLC et FFmpeg

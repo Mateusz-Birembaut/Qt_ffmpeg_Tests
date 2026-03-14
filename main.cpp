@@ -1,6 +1,8 @@
 
 #include "MediaPlayer.h"
 
+#include "MasterClock.h"
+
 #include <QApplication>
 #include <QWidget>
 #include <QPainter>
@@ -8,6 +10,7 @@
 #include <QTimer>
 #include <QMainWindow>
 #include <QVBoxLayout>
+
 
 #include <iostream>
 
@@ -21,18 +24,20 @@ extern "C" {
 
 
 const QString videoPath = "videos/sample_1280x720_surfing_with_audio.m4v";
+//const QString videoPath = "videos/video.mp4";
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
     QMainWindow mainWindow; 
+    MasterClock* syncMediaclock = new MasterClock(&mainWindow);
 
     QWidget* centralWidget = new QWidget(&mainWindow);
     mainWindow.setCentralWidget(centralWidget);
 
     QVBoxLayout* mainLayout = new QVBoxLayout(centralWidget);
 
-    MediaPlayer* mediaPlayer = new MediaPlayer(centralWidget);
+    MediaPlayer* mediaPlayer = new MediaPlayer(syncMediaclock, centralWidget);
     mainLayout->addWidget(mediaPlayer);
     mainWindow.show();
 

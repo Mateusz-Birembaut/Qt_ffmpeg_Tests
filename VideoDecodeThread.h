@@ -5,6 +5,7 @@
 
 #include "FfmpegWrappers.h"
 #include "ThreadSafeQueue.h"
+#include "MasterClock.h"
 
 #include <mutex>
 #include <condition_variable>
@@ -23,6 +24,8 @@ struct VideoDecodeContext{
 	ThreadSafeQueue<UniqueAVPacket>* videoPacketQueue = nullptr;
 	double timebase{};
 	AVPixelFormat videoTargetFrmt = AV_PIX_FMT_RGB24;
+	MasterClock* clock = nullptr;
+	double avgFps{};
 };
 
 class VideoDecodeThread : public QThread
@@ -44,7 +47,7 @@ protected:
 
 private:
 	VideoDecodeContext m_ctx;
-	
+
 	std::mutex m_mutex;
 	std::condition_variable m_sleepCondition;
 };

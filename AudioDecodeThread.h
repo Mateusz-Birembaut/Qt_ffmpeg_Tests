@@ -3,6 +3,7 @@
 #include "FfmpegWrappers.h"
 #include "ThreadSafeQueue.h"
 #include "CustomQAudioDevice.h"
+#include "MasterClock.h"
 
 #include <QThread>
 #include <QImage>
@@ -20,10 +21,12 @@ extern "C"
 struct AudioDecodeContext {
 	AVCodecContext* audioCodecContext = nullptr;
 	ThreadSafeQueue<UniqueAVPacket>* audioPacketQueue = nullptr;
+	double timebase{};
 	int audioTargetSampleRate = 44100;
 	int audioTargetChannelCount = 2;
 	AVSampleFormat audioTargetSampleFrmt = AV_SAMPLE_FMT_S16;
 	CustomQAudioDevice* audioDevice = nullptr;
+	MasterClock* clock = nullptr;
 };
 
 class AudioDecodeThread : public QThread

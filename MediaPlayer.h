@@ -7,6 +7,7 @@
 #include "VideoDecodeThread.h"
 #include "ThreadSafeQueue.h"
 #include "CustomQAudioDevice.h"
+#include "MasterClock.h"
 
 #include <QAudioSink>
 #include <QWidget>
@@ -31,7 +32,7 @@ Q_OBJECT
 
 public:
 
-	MediaPlayer(QWidget* parent);
+	MediaPlayer(MasterClock* clock, QWidget* parent);
 	~MediaPlayer();
 
 	void load(const QString &videoPath);
@@ -72,6 +73,8 @@ private:
 
 	QString m_mediaPath{};
 	StreamsID m_streamsID{};
+
+	MasterClock* m_clock = nullptr;
 
 	QAudioSink* m_audioSink = nullptr;
 	CustomQAudioDevice* m_audioDevice = nullptr;

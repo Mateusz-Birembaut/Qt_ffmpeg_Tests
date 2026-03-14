@@ -20,7 +20,7 @@ extern "C"
 #include <iostream>
 #include <optional>
 
-MediaPlayer::MediaPlayer(QWidget *parent) : QWidget(parent)
+MediaPlayer::MediaPlayer(MasterClock* clock, QWidget *parent) : QWidget(parent), m_clock{clock}
 {
 	QVBoxLayout *layout = new QVBoxLayout(this);
 	m_label = new QLabel(this);
@@ -43,8 +43,9 @@ MediaPlayer::~MediaPlayer()
 		m_audioDevice->stop();
 	}
 
-	stopThread(m_videoDecodeThread);
 	stopThread(m_audioDecodeThread);
+	stopThread(m_videoDecodeThread);
+
 
 
 }
@@ -121,8 +122,8 @@ StreamsID MediaPlayer::setStreamsID()
 
 			std::cout << "Codec Vidéo: " << p_localCodec->long_name << '\n';
 
-			double avg_fps = av_q2d(m_formatContext->streams[IStream]->avg_frame_rate);
-			qDebug() << "Fps moyen de la vidéo : " << avg_fps; 
+			//double avg_fps = av_q2d(m_formatContext->streams[IStream]->avg_frame_rate);
+			//qDebug() << "Fps moyen de la vidéo : " << avg_fps; 
 
 		}
 
@@ -225,6 +226,8 @@ void MediaPlayer::play()
 		videoCtx.timebase = timebase;
 		videoCtx.videoCodecContext = m_videoCodecContext.get();
 		videoCtx.videoPacketQueue = &m_videoPacketQueue;
+		videoCtx.clock = m_clock;
+		videoCtx.avgFps = av_q2d(m_formatContext->streams[m_streamsID.videoStreamId]->avg_frame_rate);
 
 		m_videoDecodeThread = new VideoDecodeThread(this, videoCtx);
 		connect(m_videoDecodeThread, &VideoDecodeThread::imgRdy, this, &MediaPlayer::displayImg);
@@ -233,9 +236,17 @@ void MediaPlayer::play()
 
 	if(m_streamsID.audioStreamId >= 0){
 
+		double timebase = av_q2d(m_formatContext->streams[m_streamsID.audioStreamId]->time_base);
 		AudioDecodeContext audioCtx{};
+		audioCtx.timebase = timebase;
 		audioCtx.audioCodecContext = m_audioCodecContext.get();
 		audioCtx.audioPacketQueue = &m_audioPacketQueue;
+
+		if(m_clock->tryClaimAudioMaster()){
+			audioCtx.clock = m_clock;
+		}else {
+			audioCtx.clock = nullptr;
+		}	
 
 		m_audioSink = initAudioSink(audioCtx);
 		m_audioDevice = initAudioDevice();
@@ -244,6 +255,8 @@ void MediaPlayer::play()
 
 		m_audioDecodeThread = new AudioDecodeThread(this, audioCtx);
 		m_audioDecodeThread->start();
+	}else {
+		m_clock->startSystemTimer();
 	}
 
 

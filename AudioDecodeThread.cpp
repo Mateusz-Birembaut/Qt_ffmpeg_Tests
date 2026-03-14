@@ -83,6 +83,15 @@ void AudioDecodeThread::run() {
 
 			if (isInterruptionRequested()) break;
 
+			double time_current_img = audioFrame->pts * m_ctx.timebase;
+			qDebug() << "Audio frame PTS time : " << time_current_img << '\n';
+
+			if (m_ctx.clock) // on est pas le slave donc on set le time
+			{
+				m_ctx.clock->setTime(time_current_img);
+			}
+			
+
 			if( swr_convert_frame(swrContext, audioFrame16B.get(), audioFrame.get()) != 0){
 				qDebug() << "Erreur lors de la conversion de la frame audio" << '\n';
 				continue;
