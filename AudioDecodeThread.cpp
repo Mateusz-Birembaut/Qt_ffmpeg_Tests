@@ -1,6 +1,7 @@
 #include "AudioDecodeThread.h"
 
 #include "FfmpegWrappers.h"
+#include "CustomQAudioDevice.h"
 
 #include <QDebug>
 #include <QAudioSink>
@@ -82,11 +83,16 @@ void AudioDecodeThread::run() {
 		return;
 	}
 
+	//auto audioDevice = std::unique_ptr<CustomQAudioDevice>(new CustomQAudioDevice(nullptr));
+	//audioDevice->open(QIODeviceBase::WriteOnly);
+
+	//audioSink->start(audioDevice.get());
 	auto audioDevice = audioSink->start();
-	if( ! audioDevice ){
+	if( ! audioDevice || ! audioDevice->isOpen() ){
 		emit errorOccurred("Erreur création de la QIODevice");
 		return;
 	}
+
 
 	UniqueAVPacket audioPacket;
 
@@ -113,23 +119,12 @@ void AudioDecodeThread::run() {
 
 			qsizetype bufferSize = static_cast<qsizetype>(av_samples_get_buffer_size(nullptr, audioFrame16B->ch_layout.nb_channels, audioFrame16B->nb_samples, m_ctx.audioTargetSampleFrmt, 1));
 			const char* data = reinterpret_cast<const char*>(audioFrame16B->data[0]);
-			
-			// on va écrire dans l'audio device mais on attend si c'est plein
-			qsizetype written = 0;
-			while (written < bufferSize && !isInterruptionRequested())
-			{
-				auto free = audioSink->bytesFree();
-				if (free <= 0) {
-					QThread::msleep(5);
-					continue;
-				}
-				auto toWrite = std::min( static_cast<qsizetype>(bufferSize - written), free );
-				written += audioDevice->write(data + written, toWrite);
-			}
+			audioDevice->write(data, bufferSize);
 			
 		}
 
 	}
+
 
 	swr_free(&swrContext);
 

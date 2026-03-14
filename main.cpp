@@ -20,7 +20,7 @@ extern "C" {
 }
 
 
-const QString videoPath = "videos/oui.pgm";
+const QString videoPath = "videos/sample_1280x720_surfing_with_audio.m4v";
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
