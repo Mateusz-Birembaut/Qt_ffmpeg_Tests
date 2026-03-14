@@ -52,6 +52,8 @@ private:
 		}
 	}
 
+	QAudioSink *initAudioSink(const AudioDecodeContext& ctx);
+
 	bool setFormatContext(const QString &path);
 	StreamsID setStreamsID();
 

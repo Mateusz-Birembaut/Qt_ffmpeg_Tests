@@ -26,8 +26,6 @@ MediaPlayer::MediaPlayer(QWidget *parent) : QWidget(parent)
 	m_label = new QLabel(this);
 	m_label->setScaledContents(true);
 	layout->addWidget(m_label);
-
-	m_audioSink = initAudioSink();
 }
 
 MediaPlayer::~MediaPlayer()
@@ -42,18 +40,14 @@ MediaPlayer::~MediaPlayer()
 }
 
 
-QAudioSink* MediaPlayer::initAudioSink(){
+QAudioSink* MediaPlayer::initAudioSink(const AudioDecodeContext&  ctx){
 
 	QAudioFormat qtAudioFormat;
 
-	int audioTargetSampleRate = 44100;
-	int audioTargetChannelCount = 2;
-	AVSampleFormat audioTargetSampleFrmt = AV_SAMPLE_FMT_S16;
+	qtAudioFormat.setSampleRate(ctx.audioTargetSampleRate); 
+	qtAudioFormat.setChannelCount(ctx.audioTargetChannelCount);
 
-	qtAudioFormat.setSampleRate(audioTargetSampleRate); 
-	qtAudioFormat.setChannelCount(audioTargetChannelCount);
-
-	switch (audioTargetSampleFrmt) {
+	switch (ctx.audioTargetSampleFrmt) {
 
 	case AV_SAMPLE_FMT_S16:
 		qtAudioFormat.setSampleFormat(QAudioFormat::Int16);

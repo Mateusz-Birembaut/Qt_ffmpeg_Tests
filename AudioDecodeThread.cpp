@@ -101,21 +101,6 @@ void AudioDecodeThread::run() {
 			qsizetype bufferSize = static_cast<qsizetype>(av_samples_get_buffer_size(nullptr, audioFrame16B->ch_layout.nb_channels, audioFrame16B->nb_samples, m_ctx.audioTargetSampleFrmt, 1));
 			const char* data = reinterpret_cast<const char*>(audioFrame16B->data[0]);
 			audioDevice->push(data, bufferSize);
-									
-/* 			// on va écrire dans l'audio device mais on attend si c'est plein
-			qsizetype written = 0;
-			while (written < bufferSize && !isInterruptionRequested())
-			{
-				auto free = audioSink->bytesFree();
-				if (free <= 0) {
-					QThread::msleep(5);
-					continue;
-				}
-				auto toWrite = std::min( static_cast<qsizetype>(bufferSize - written), free );
-				written += audioDevice->write(data + written, toWrite);
-			} 
-			 */
-
 			
 		}
 
