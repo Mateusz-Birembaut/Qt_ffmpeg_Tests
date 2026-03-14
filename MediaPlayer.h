@@ -6,6 +6,7 @@
 #include "AudioDecodeThread.h"
 #include "VideoDecodeThread.h"
 #include "ThreadSafeQueue.h"
+#include "CustomQAudioDevice.h"
 
 #include <QAudioSink>
 #include <QWidget>
@@ -40,8 +41,6 @@ public:
 
 private:
 
-	QAudioSink* initAudioSink();
-
 	template<typename T>
 	void stopThread(T*& thread){
 		if (thread) {
@@ -52,7 +51,18 @@ private:
 		}
 	}
 
+	void stopThread(VideoDecodeThread*& thread) {
+		if (thread) {
+			thread->stop(); 
+			thread->quit();
+			thread->wait();
+			thread = nullptr;
+		}
+	}
+
+
 	QAudioSink *initAudioSink(const AudioDecodeContext& ctx);
+	CustomQAudioDevice* initAudioDevice();
 
 	bool setFormatContext(const QString &path);
 	StreamsID setStreamsID();
@@ -64,6 +74,7 @@ private:
 	StreamsID m_streamsID{};
 
 	QAudioSink* m_audioSink = nullptr;
+	CustomQAudioDevice* m_audioDevice = nullptr;
 
 	QLabel* m_label = nullptr;
 

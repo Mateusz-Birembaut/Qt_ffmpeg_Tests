@@ -30,13 +30,23 @@ MediaPlayer::MediaPlayer(QWidget *parent) : QWidget(parent)
 
 MediaPlayer::~MediaPlayer()
 {
+	disconnect();
+	m_videoDecodeThread->disconnect();
+
 	stopThread(m_demuxThread);
 
     m_videoPacketQueue.stop();
     m_audioPacketQueue.stop();
 
+
+	if(m_audioDevice){
+		m_audioDevice->stop();
+	}
+
 	stopThread(m_videoDecodeThread);
 	stopThread(m_audioDecodeThread);
+
+
 }
 
 
@@ -59,6 +69,14 @@ QAudioSink* MediaPlayer::initAudioSink(const AudioDecodeContext&  ctx){
 	}
 
 	return new QAudioSink(qtAudioFormat, this);
+}
+
+CustomQAudioDevice* MediaPlayer::initAudioDevice(){
+
+	CustomQAudioDevice* audioDevice = new CustomQAudioDevice(this);
+	audioDevice->open(QIODeviceBase::ReadWrite);
+	m_audioSink->start(audioDevice);
+	return audioDevice;
 }
 
 bool MediaPlayer::setFormatContext(const QString &path)
@@ -191,6 +209,15 @@ void MediaPlayer::play()
 	stopThread(m_demuxThread);
 	stopThread(m_videoDecodeThread);
 	stopThread(m_audioDecodeThread);
+	
+	if (m_audioSink) {
+		m_audioSink->deleteLater();
+		m_audioSink = nullptr;
+	}
+	if (m_audioDevice) {
+		m_audioDevice->deleteLater();
+		m_audioDevice = nullptr;
+	}
 
 	if( m_streamsID.videoStreamId >= 0){
 		double timebase = av_q2d(m_formatContext->streams[m_streamsID.videoStreamId]->time_base);
@@ -205,12 +232,15 @@ void MediaPlayer::play()
 	}
 
 	if(m_streamsID.audioStreamId >= 0){
+
 		AudioDecodeContext audioCtx{};
 		audioCtx.audioCodecContext = m_audioCodecContext.get();
 		audioCtx.audioPacketQueue = &m_audioPacketQueue;
 
 		m_audioSink = initAudioSink(audioCtx);
-		audioCtx.audioSink = m_audioSink;
+		m_audioDevice = initAudioDevice();
+
+		audioCtx.audioDevice = m_audioDevice;
 
 		m_audioDecodeThread = new AudioDecodeThread(this, audioCtx);
 		m_audioDecodeThread->start();

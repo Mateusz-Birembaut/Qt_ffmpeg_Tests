@@ -41,11 +41,6 @@ SwrContext* AudioDecodeThread::initSwrContext(){
 
 void AudioDecodeThread::run() {
 
-	if( !m_ctx.audioSink ){
-		emit errorOccurred("Pas d'audiosink");
-		return;
-	}
-
 	auto audioFrame = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // audio frame ffmpeg
 	auto audioFrame16B = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // audio converti en 44100hz stereo 16 bit entrelacé
 
@@ -64,13 +59,8 @@ void AudioDecodeThread::run() {
 		return;
 	}
 
-	auto audioDevice = std::unique_ptr<CustomQAudioDevice>(new CustomQAudioDevice(nullptr));
-	audioDevice->open(QIODeviceBase::ReadWrite);
-
-	m_ctx.audioSink->start(audioDevice.get());
-
-	if( ! audioDevice || ! audioDevice->isOpen() ){
-		emit errorOccurred("Erreur création de la QIODevice");
+	if( ! m_ctx.audioDevice || ! m_ctx.audioDevice->isOpen() ){
+		emit errorOccurred("Erreur Audio device null ou non ouverte");
 		return;
 	}
 
@@ -100,7 +90,7 @@ void AudioDecodeThread::run() {
 
 			qsizetype bufferSize = static_cast<qsizetype>(av_samples_get_buffer_size(nullptr, audioFrame16B->ch_layout.nb_channels, audioFrame16B->nb_samples, m_ctx.audioTargetSampleFrmt, 1));
 			const char* data = reinterpret_cast<const char*>(audioFrame16B->data[0]);
-			audioDevice->push(data, bufferSize);
+			m_ctx.audioDevice->push(data, bufferSize);
 			
 		}
 

@@ -6,6 +6,9 @@
 #include "FfmpegWrappers.h"
 #include "ThreadSafeQueue.h"
 
+#include <mutex>
+#include <condition_variable>
+
 extern "C"
 {
 	#include <libavformat/avformat.h>
@@ -29,6 +32,7 @@ Q_OBJECT
 
 public:
 	explicit VideoDecodeThread(QObject *parent, VideoDecodeContext ctx);
+	void stop();
 
 signals:
     void imgRdy(const QImage& );
@@ -40,5 +44,8 @@ protected:
 
 private:
 	VideoDecodeContext m_ctx;
+	
+	std::mutex m_mutex;
+	std::condition_variable m_sleepCondition;
 };
 

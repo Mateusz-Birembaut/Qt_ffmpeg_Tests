@@ -2,6 +2,7 @@
 
 #include "FfmpegWrappers.h"
 #include "ThreadSafeQueue.h"
+#include "CustomQAudioDevice.h"
 
 #include <QThread>
 #include <QImage>
@@ -22,7 +23,7 @@ struct AudioDecodeContext {
 	int audioTargetSampleRate = 44100;
 	int audioTargetChannelCount = 2;
 	AVSampleFormat audioTargetSampleFrmt = AV_SAMPLE_FMT_S16;
-	QAudioSink* audioSink = nullptr;
+	CustomQAudioDevice* audioDevice = nullptr;
 };
 
 class AudioDecodeThread : public QThread
@@ -41,10 +42,14 @@ protected:
 
 	void run() override;
 
+
 private:
 
 	SwrContext *initSwrContext();
 
 	AudioDecodeContext m_ctx;
+
+
+
 };
 

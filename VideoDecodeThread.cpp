@@ -10,6 +10,10 @@ VideoDecodeThread::VideoDecodeThread(QObject* parent, VideoDecodeContext ctx) : 
 {
 }
 
+void VideoDecodeThread::stop(){
+	requestInterruption();
+	m_sleepCondition.notify_all();
+}
 
 void VideoDecodeThread::run() {
 
@@ -112,8 +116,10 @@ void VideoDecodeThread::run() {
 
 			emit imgRdy(image.copy());
 
-			QThread::msleep(delay_ms);
-
+			if(delay_ms > 0){
+				std::unique_lock<std::mutex>lock (m_mutex);
+				m_sleepCondition.wait_for(lock, std::chrono::milliseconds(delay_ms), [this] { return isInterruptionRequested(); });
+			}
 		};
 	}
 	

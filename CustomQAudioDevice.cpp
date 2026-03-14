@@ -95,3 +95,14 @@ bool CustomQAudioDevice::isSequential() const
     return true;
 }
 
+
+void CustomQAudioDevice::stop()
+{
+	std::lock_guard<std::mutex> lock(m_mutex);
+
+	m_stop = true;
+
+	m_writeWaitCond.notify_all();
+
+}
+
