@@ -26,6 +26,8 @@ MediaPlayer::MediaPlayer(QWidget *parent) : QWidget(parent)
 	m_label = new QLabel(this);
 	m_label->setScaledContents(true);
 	layout->addWidget(m_label);
+
+	m_audioSink = initAudioSink();
 }
 
 MediaPlayer::~MediaPlayer()
@@ -37,6 +39,32 @@ MediaPlayer::~MediaPlayer()
 
 	stopThread(m_videoDecodeThread);
 	stopThread(m_audioDecodeThread);
+}
+
+
+QAudioSink* MediaPlayer::initAudioSink(){
+
+	QAudioFormat qtAudioFormat;
+
+	int audioTargetSampleRate = 44100;
+	int audioTargetChannelCount = 2;
+	AVSampleFormat audioTargetSampleFrmt = AV_SAMPLE_FMT_S16;
+
+	qtAudioFormat.setSampleRate(audioTargetSampleRate); 
+	qtAudioFormat.setChannelCount(audioTargetChannelCount);
+
+	switch (audioTargetSampleFrmt) {
+
+	case AV_SAMPLE_FMT_S16:
+		qtAudioFormat.setSampleFormat(QAudioFormat::Int16);
+		break;
+	
+	default:
+		qDebug() << "format non supporté";
+		return nullptr;
+	}
+
+	return new QAudioSink(qtAudioFormat, this);
 }
 
 bool MediaPlayer::setFormatContext(const QString &path)
@@ -186,6 +214,7 @@ void MediaPlayer::play()
 		AudioDecodeContext audioCtx{};
 		audioCtx.audioCodecContext = m_audioCodecContext.get();
 		audioCtx.audioPacketQueue = &m_audioPacketQueue;
+		audioCtx.audioSink = m_audioSink;
 
 		m_audioDecodeThread = new AudioDecodeThread(this, audioCtx);
 		m_audioDecodeThread->start();

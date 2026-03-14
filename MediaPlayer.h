@@ -7,6 +7,7 @@
 #include "VideoDecodeThread.h"
 #include "ThreadSafeQueue.h"
 
+#include <QAudioSink>
 #include <QWidget>
 #include <QLabel>
 #include <QAudioSink>
@@ -39,6 +40,8 @@ public:
 
 private:
 
+	QAudioSink* initAudioSink();
+
 	template<typename T>
 	void stopThread(T*& thread){
 		if (thread) {
@@ -57,6 +60,8 @@ private:
 
 	QString m_mediaPath{};
 	StreamsID m_streamsID{};
+
+	QAudioSink* m_audioSink = nullptr;
 
 	QLabel* m_label = nullptr;
 

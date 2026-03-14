@@ -37,38 +37,19 @@ SwrContext* AudioDecodeThread::initSwrContext(){
 	return swrContext;
 }
 
-QAudioSink* AudioDecodeThread::initAudioSink(){
 
-	QAudioFormat qtAudioFormat;
-	qtAudioFormat.setSampleRate(m_ctx.audioTargetSampleRate); 
-	qtAudioFormat.setChannelCount(m_ctx.audioTargetChannelCount);
-
-	switch (m_ctx.audioTargetSampleFrmt) {
-
-	case AV_SAMPLE_FMT_S16:
-		qtAudioFormat.setSampleFormat(QAudioFormat::Int16);
-		break;
-	
-	default:
-		errorOccurred("Format audio non supporté");
-		return nullptr;
-	}
-
-	return new QAudioSink(qtAudioFormat);
-}
 
 void AudioDecodeThread::run() {
 
-	auto audioSink = std::unique_ptr<QAudioSink>(initAudioSink());
-	if( !audioSink ){
-		emit errorOccurred("Echec d'initialisation de l'audio sink");
+	if( !m_ctx.audioSink ){
+		emit errorOccurred("Pas d'audiosink");
 		return;
 	}
 
 	auto audioFrame = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // audio frame ffmpeg
 	auto audioFrame16B = std::unique_ptr<AVFrame, AVFrameDeleterFunctor>(av_frame_alloc()); // audio converti en 44100hz stereo 16 bit entrelacé
 
-	if( !audioFrame || !audioFrame16B ){
+	if( ! audioFrame || ! audioFrame16B ){
 		emit errorOccurred("Echec d'allocation de la mémoire FFmpeg.");
 		return;
 	}
@@ -83,11 +64,11 @@ void AudioDecodeThread::run() {
 		return;
 	}
 
-	//auto audioDevice = std::unique_ptr<CustomQAudioDevice>(new CustomQAudioDevice(nullptr));
-	//audioDevice->open(QIODeviceBase::WriteOnly);
+	auto audioDevice = std::unique_ptr<CustomQAudioDevice>(new CustomQAudioDevice(nullptr));
+	audioDevice->open(QIODeviceBase::ReadWrite);
 
-	//audioSink->start(audioDevice.get());
-	auto audioDevice = audioSink->start();
+	m_ctx.audioSink->start(audioDevice.get());
+
 	if( ! audioDevice || ! audioDevice->isOpen() ){
 		emit errorOccurred("Erreur création de la QIODevice");
 		return;
@@ -119,7 +100,22 @@ void AudioDecodeThread::run() {
 
 			qsizetype bufferSize = static_cast<qsizetype>(av_samples_get_buffer_size(nullptr, audioFrame16B->ch_layout.nb_channels, audioFrame16B->nb_samples, m_ctx.audioTargetSampleFrmt, 1));
 			const char* data = reinterpret_cast<const char*>(audioFrame16B->data[0]);
-			audioDevice->write(data, bufferSize);
+			audioDevice->push(data, bufferSize);
+									
+/* 			// on va écrire dans l'audio device mais on attend si c'est plein
+			qsizetype written = 0;
+			while (written < bufferSize && !isInterruptionRequested())
+			{
+				auto free = audioSink->bytesFree();
+				if (free <= 0) {
+					QThread::msleep(5);
+					continue;
+				}
+				auto toWrite = std::min( static_cast<qsizetype>(bufferSize - written), free );
+				written += audioDevice->write(data + written, toWrite);
+			} 
+			 */
+
 			
 		}
 

@@ -22,6 +22,7 @@ struct AudioDecodeContext {
 	int audioTargetSampleRate = 44100;
 	int audioTargetChannelCount = 2;
 	AVSampleFormat audioTargetSampleFrmt = AV_SAMPLE_FMT_S16;
+	QAudioSink* audioSink = nullptr;
 };
 
 class AudioDecodeThread : public QThread
@@ -43,7 +44,6 @@ protected:
 private:
 
 	SwrContext *initSwrContext();
-	QAudioSink *initAudioSink();
 
 	AudioDecodeContext m_ctx;
 };
